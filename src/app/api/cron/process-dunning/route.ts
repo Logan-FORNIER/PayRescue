@@ -83,7 +83,9 @@ export async function POST(request: Request) {
     (await getRuntimeVar("NEXT_PUBLIC_APP_URL")) ??
     "https://payrescue.logan-fornier.workers.dev";
   const resendApiKey = await getRuntimeVar("RESEND_API_KEY");
-  const emailFrom = (await getRuntimeVar("EMAIL_FROM")) ?? "billing@payrescue.io";
+  const emailFrom =
+    (await getRuntimeVar("EMAIL_FROM")) ?? "PayRescue <onboarding@resend.dev>";
+  const tokenSecret = await getRuntimeVar("CARD_UPDATE_TOKEN_SECRET");
   const stripeSecret = await getRuntimeVar("STRIPE_SECRET_KEY");
   const stripe = stripeSecret ? createStripeClient(stripeSecret) : null;
 
@@ -107,12 +109,16 @@ export async function POST(request: Request) {
     const currency = normalizeCurrency(kase.currency);
 
     if (action.action_type === "email") {
-      const token = signCardUpdateToken({
-        caseId: kase.id,
-        orgId: action.org_id,
-        stripeCustomerId: kase.stripe_customer_id,
-        stripeInvoiceId: kase.stripe_invoice_id,
-      });
+      const token = signCardUpdateToken(
+        {
+          caseId: kase.id,
+          orgId: action.org_id,
+          stripeCustomerId: kase.stripe_customer_id,
+          stripeInvoiceId: kase.stripe_invoice_id,
+        },
+        undefined,
+        tokenSecret
+      );
 
       const res = await sendDunningEmail({
         resendApiKey,

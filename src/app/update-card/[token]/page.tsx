@@ -14,7 +14,8 @@ export default async function UpdateCardPage({
 }) {
   const { token } = await params;
   const isDemo = token === "demo";
-  const verified = isDemo ? null : verifyCardUpdateToken(token);
+  const tokenSecret = await getRuntimeVar("CARD_UPDATE_TOKEN_SECRET");
+  const verified = isDemo ? null : verifyCardUpdateToken(token, tokenSecret);
 
   if (!isDemo && !verified) {
     return (

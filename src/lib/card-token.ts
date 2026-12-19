@@ -8,8 +8,8 @@ export interface CardUpdateTokenPayload {
   readonly exp: number; // Unix timestamp (seconds)
 }
 
-function getSecret(): string {
-  const secret = process.env.CARD_UPDATE_TOKEN_SECRET;
+function getSecret(explicitSecret?: string): string {
+  const secret = explicitSecret ?? process.env.CARD_UPDATE_TOKEN_SECRET;
   if (!secret || secret.length < 16) {
     return "payrescue-dev-fallback-secret-change-in-prod";
   }
@@ -26,7 +26,8 @@ function base64UrlDecode(input: string): string {
 
 export function signCardUpdateToken(
   payload: Omit<CardUpdateTokenPayload, "exp">,
-  ttlSeconds = 60 * 60 * 24 * 7
+  ttlSeconds = 60 * 60 * 24 * 7,
+  explicitSecret?: string
 ): string {
   const fullPayload: CardUpdateTokenPayload = {
     ...payload,
@@ -34,13 +35,16 @@ export function signCardUpdateToken(
   };
   const encoded = base64UrlEncode(JSON.stringify(fullPayload));
   const signature = crypto
-    .createHmac("sha256", getSecret())
+    .createHmac("sha256", getSecret(explicitSecret))
     .update(encoded)
     .digest("base64url");
   return `${encoded}.${signature}`;
 }
 
-export function verifyCardUpdateToken(token: string): CardUpdateTokenPayload | null {
+export function verifyCardUpdateToken(
+  token: string,
+  explicitSecret?: string
+): CardUpdateTokenPayload | null {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
 
@@ -48,7 +52,7 @@ export function verifyCardUpdateToken(token: string): CardUpdateTokenPayload | n
   if (!encoded || !providedSig) return null;
 
   const expectedSig = crypto
-    .createHmac("sha256", getSecret())
+    .createHmac("sha256", getSecret(explicitSecret))
     .update(encoded)
     .digest("base64url");
 

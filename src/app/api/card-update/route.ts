@@ -25,7 +25,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
   }
 
-  const payload = verifyCardUpdateToken(parsed.data.token);
+  const tokenSecret = await getRuntimeVar("CARD_UPDATE_TOKEN_SECRET");
+  const payload = verifyCardUpdateToken(parsed.data.token, tokenSecret);
   if (!payload) {
     return NextResponse.json(
       { error: "Lien expiré ou signature invalide." },
