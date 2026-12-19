@@ -22,6 +22,7 @@
   },
   "vars": {
     "NEXT_PUBLIC_APP_URL": "https://payrescue.logan-fornier.workers.dev",
+    "SUPABASE_URL": "https://pdvjgezeedafemzcuoux.supabase.co",
     "NEXT_PUBLIC_SUPABASE_URL": "https://pdvjgezeedafemzcuoux.supabase.co",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_LrhKzC4uGyFAe35asa7pMQ_Mlea2-z4"
   }
