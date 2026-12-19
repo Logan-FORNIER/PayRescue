@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { AuthForm } from "@/components/AuthForm";
+import { getRuntimeVar } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Connexion — PayRescue",
 };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const [supabaseUrl, supabaseAnonKey] = await Promise.all([
+    getRuntimeVar("SUPABASE_URL").then(
+      (v) => v ?? getRuntimeVar("NEXT_PUBLIC_SUPABASE_URL")
+    ),
+    getRuntimeVar("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+  ]);
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-12">
       <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-7 shadow-xs">
@@ -23,7 +33,11 @@ export default function LoginPage() {
         </p>
 
         <div className="mt-6">
-          <AuthForm mode="login" />
+          <AuthForm
+            mode="login"
+            supabaseUrl={supabaseUrl}
+            supabaseAnonKey={supabaseAnonKey}
+          />
         </div>
       </div>
     </main>

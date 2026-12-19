@@ -8,6 +8,8 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 interface AuthFormProps {
   mode: "login" | "signup";
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
 }
 
 type FormState =
@@ -16,7 +18,11 @@ type FormState =
   | { status: "error"; message: string }
   | { status: "confirm_email"; message: string };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({
+  mode,
+  supabaseUrl,
+  supabaseAnonKey,
+}: AuthFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +34,10 @@ export function AuthForm({ mode }: AuthFormProps) {
 
     setState({ status: "submitting" });
     try {
-      const supabase = createBrowserSupabase();
+      const supabase = createBrowserSupabase({
+        url: supabaseUrl,
+        anonKey: supabaseAnonKey,
+      });
 
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
