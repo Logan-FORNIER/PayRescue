@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Webhook signature failed: ${message}` }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createAdminClient();
   if (!supabase) {
     return NextResponse.json(
       { received: true, mode: "dry_run_no_supabase", eventId: event.id },
