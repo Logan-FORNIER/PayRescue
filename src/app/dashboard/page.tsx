@@ -133,21 +133,21 @@ export default async function DashboardPage({
         {!user ? (
           <div className="mb-6 flex flex-col justify-between gap-3 rounded-xl border border-cobalt/30 bg-cobalt/5 px-5 py-4 sm:flex-row sm:items-center">
             <p className="text-sm text-ink">
-              <strong>Mode démonstration :</strong> créez un compte gratuit pour connecter
-              votre propre compte Stripe et suivre vos vrais paiements échoués.
+              <strong>Mode démonstration :</strong> l&apos;accès Stripe Live ouvre par vagues
+              bêta privées (-50 % à vie). Réservez votre place pour être activé en priorité.
             </p>
             <div className="flex shrink-0 gap-2.5">
               <Link
                 href="/login"
                 className="rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:border-ink/30"
               >
-                Connexion
+                Déjà invité ?
               </Link>
               <Link
-                href="/signup"
+                href="/#beta"
                 className="rounded-lg bg-cobalt px-3.5 py-2 text-xs font-semibold text-white hover:bg-cobalt-hover"
               >
-                Créer un compte
+                Rejoindre la bêta
               </Link>
             </div>
           </div>
@@ -206,15 +206,25 @@ export default async function DashboardPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <a
-              href="/api/stripe/connect"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
-            >
-              <Link2 className="h-4 w-4" />
-              <span>
-                {connectedStripeAccountId ? "Reconnecter Stripe" : "Connecter Stripe OAuth"}
-              </span>
-            </a>
+            {user ? (
+              <a
+                href="/api/stripe/connect"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
+              >
+                <Link2 className="h-4 w-4" />
+                <span>
+                  {connectedStripeAccountId ? "Reconnecter Stripe" : "Connecter Stripe OAuth"}
+                </span>
+              </a>
+            ) : (
+              <Link
+                href="/#beta"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
+              >
+                <Link2 className="h-4 w-4" />
+                <span>Demander un accès bêta Stripe</span>
+              </Link>
+            )}
 
             {user ? (
               <form action="/auth/signout" method="post">

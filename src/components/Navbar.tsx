@@ -29,16 +29,16 @@ export function Navbar() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/login"
+            href="/dashboard"
             className="hidden rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-ink/30 sm:inline-flex"
           >
-            Connexion
+            Voir la démo
           </Link>
           <Link
-            href="/signup"
+            href="/#beta"
             className="inline-flex items-center rounded-lg bg-cobalt px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
           >
-            Créer un compte
+            Rejoindre la bêta
           </Link>
         </div>
       </div>
