@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { ShieldCheck, AlertTriangle } from "lucide-react";
 import { verifyCardUpdateToken } from "@/lib/card-token";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, normalizeCurrency } from "@/lib/money";
+import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 import { CardUpdateForm } from "@/components/CardUpdateForm";
+
+export const dynamic = "force-dynamic";
 
 export default async function UpdateCardPage({
   params,
@@ -36,8 +39,48 @@ export default async function UpdateCardPage({
     );
   }
 
-  const invoiceId = verified?.stripeInvoiceId ?? "in_1Qx92KLm8a201";
-  const amountFormatted = formatMoney(14900, "EUR");
+  let orgName = "Atelier Lumière SAS";
+  let invoiceId = verified?.stripeInvoiceId ?? "in_1Qx92KLm8a201";
+  let amountFormatted = formatMoney(14900, "EUR");
+  let declineCode = "expired_card";
+  let stripeAccountId: string | undefined;
+  const stripePublishableKey = await getRuntimeVar("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY");
+
+  if (verified) {
+    const admin = await createAdminClient();
+    if (admin) {
+      const [caseRes, orgRes, connRes] = await Promise.all([
+        admin
+          .from("recovery_cases")
+          .select("stripe_invoice_id, amount_due_cents, currency, decline_code")
+          .eq("id", verified.caseId)
+          .maybeSingle(),
+        admin
+          .from("organizations")
+          .select("name")
+          .eq("id", verified.orgId)
+          .maybeSingle(),
+        admin
+          .from("stripe_connections")
+          .select("stripe_account_id")
+          .eq("org_id", verified.orgId)
+          .maybeSingle(),
+      ]);
+
+      if (orgRes.data?.name) orgName = String(orgRes.data.name);
+      if (connRes.data?.stripe_account_id) {
+        stripeAccountId = String(connRes.data.stripe_account_id);
+      }
+      if (caseRes.data) {
+        invoiceId = String(caseRes.data.stripe_invoice_id);
+        declineCode = String(caseRes.data.decline_code ?? "generic_decline");
+        amountFormatted = formatMoney(
+          Number(caseRes.data.amount_due_cents),
+          normalizeCurrency(String(caseRes.data.currency))
+        );
+      }
+    }
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-12">
@@ -48,7 +91,7 @@ export default async function UpdateCardPage({
               <ShieldCheck className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-semibold text-ink">Atelier Lumière SAS</p>
+              <p className="text-sm font-semibold text-ink">{orgName}</p>
               <p className="text-xs text-ink-muted">Mise à jour de paiement sécurisée</p>
             </div>
           </div>
@@ -60,16 +103,19 @@ export default async function UpdateCardPage({
         <p className="mt-5 text-sm leading-relaxed text-ink-muted">
           Votre dernier prélèvement (facture{" "}
           <code className="font-mono text-xs text-ink">{invoiceId}</code>) a été refusé par
-          votre banque (<code className="font-mono text-xs text-ink">expired_card</code>).
+          votre banque (<code className="font-mono text-xs text-ink">{declineCode}</code>).
           Enregistrez une nouvelle carte ci-dessous pour maintenir votre abonnement actif —
           aucun mot de passe requis.
         </p>
 
         <div className="mt-6">
           <CardUpdateForm
+            token={token}
             invoiceId={invoiceId}
             amountFormatted={amountFormatted}
             isDemo={isDemo}
+            stripePublishableKey={stripePublishableKey}
+            stripeAccountId={stripeAccountId}
           />
         </div>
       </div>

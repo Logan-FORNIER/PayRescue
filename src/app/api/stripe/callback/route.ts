@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 import { encryptSecret } from "@/lib/crypto-secrets";
+import { normalizeCurrency } from "@/lib/money";
+import { classifyDeclineCode } from "@/lib/dunning-engine";
 
 export const runtime = "nodejs";
 
@@ -18,16 +20,13 @@ export async function GET(request: Request) {
     );
   }
 
-  if (!code) {
-    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=missing_code`);
+  if (!code || !orgId) {
+    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=missing_code_or_state`);
   }
 
   const stripeSecret = await getRuntimeVar("STRIPE_SECRET_KEY");
   if (!stripeSecret) {
-    return NextResponse.json(
-      { error: "STRIPE_SECRET_KEY is not configured." },
-      { status: 503 }
-    );
+    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=stripe_secret_missing`);
   }
 
   const stripe = new Stripe(stripeSecret);
@@ -55,7 +54,7 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createAdminClient();
-  if (supabase && orgId) {
+  if (supabase) {
     await supabase.from("stripe_connections").upsert(
       {
         org_id: orgId,
@@ -68,6 +67,48 @@ export async function GET(request: Request) {
       },
       { onConflict: "stripe_account_id" }
     );
+
+    // Initial 30-day sync of open unpaid invoices so the merchant immediately sees recoverable revenue
+    try {
+      const thirtyDaysAgo = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
+      const openInvoices = await stripe.invoices.list(
+        { status: "open", created: { gte: thirtyDaysAgo }, limit: 25 },
+        { stripeAccount: stripeAccountId }
+      );
+
+      for (const inv of openInvoices.data) {
+        if ((inv.amount_due ?? 0) <= 0 || !inv.attempted) continue;
+        const declineCode =
+          inv.last_finalization_error?.decline_code ??
+          inv.last_finalization_error?.code ??
+          "generic_decline";
+        const customerId =
+          typeof inv.customer === "string"
+            ? inv.customer
+            : (inv.customer?.id ?? "unknown_customer");
+
+        await supabase.from("recovery_cases").upsert(
+          {
+            org_id: orgId,
+            stripe_invoice_id: inv.id,
+            stripe_customer_id: customerId,
+            customer_email: inv.customer_email ?? "unknown@example.com",
+            customer_name: inv.customer_name ?? null,
+            amount_due_cents: Math.max(1, inv.amount_due ?? 0),
+            currency: normalizeCurrency(inv.currency),
+            decline_code: declineCode,
+            decline_category: classifyDeclineCode(declineCode),
+            status: "recovering",
+            is_vip: (inv.amount_due ?? 0) >= 10000,
+            hosted_invoice_url: inv.hosted_invoice_url ?? null,
+            attempt_count: Math.max(1, inv.attempt_count ?? 1),
+          },
+          { onConflict: "stripe_invoice_id" }
+        );
+      }
+    } catch {
+      // Initial sync is best-effort; webhooks handle all future failures in real time.
+    }
   }
 
   return NextResponse.redirect(

@@ -1,26 +1,43 @@
 import { NextResponse } from "next/server";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { getRuntimeVar } from "@/lib/supabase/admin";
+import { getOrCreateUserOrganization } from "@/lib/org";
 
-export async function GET() {
-  const clientId = process.env.STRIPE_CONNECT_CLIENT_ID;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+export async function GET(request: Request) {
+  const origin = new URL(request.url).origin;
+  const appUrl = (await getRuntimeVar("NEXT_PUBLIC_APP_URL")) ?? origin;
 
+  const authSupabase = await createServerSupabase();
+  const userRes = authSupabase ? await authSupabase.auth.getUser() : null;
+  const user = userRes?.data.user ?? null;
+
+  if (!user) {
+    return NextResponse.redirect(`${appUrl}/login`);
+  }
+
+  const org = await getOrCreateUserOrganization({
+    userId: user.id,
+    email: user.email,
+  });
+
+  if (!org) {
+    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=org_init_failed`);
+  }
+
+  const clientId = await getRuntimeVar("STRIPE_CONNECT_CLIENT_ID");
   if (!clientId) {
-    return NextResponse.json(
-      {
-        configured: false,
-        message:
-          "Configurez STRIPE_CONNECT_CLIENT_ID dans .env.local pour activer la connexion Stripe OAuth en 1 clic.",
-      },
-      { status: 503 }
-    );
+    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=connect_not_configured`);
   }
 
   const params = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
     scope: "read_write",
+    state: org.id,
     redirect_uri: `${appUrl}/api/stripe/callback`,
   });
 
-  return NextResponse.redirect(`https://connect.stripe.com/oauth/authorize?${params.toString()}`);
+  return NextResponse.redirect(
+    `https://connect.stripe.com/oauth/authorize?${params.toString()}`
+  );
 }
