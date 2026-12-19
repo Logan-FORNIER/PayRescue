@@ -330,6 +330,15 @@ export default function HomePage() {
             <Link href="/update-card/demo" className="hover:text-ink">
               Démo Page 1-Clic
             </Link>
+            <Link href="/legal/mentions-legales" className="hover:text-ink">
+              Mentions Légales
+            </Link>
+            <Link href="/legal/cgv" className="hover:text-ink">
+              CGV
+            </Link>
+            <Link href="/legal/confidentialite" className="hover:text-ink">
+              Confidentialité (RGPD)
+            </Link>
             <a href="mailto:contact@payrescue.io" className="hover:text-ink">
               contact@payrescue.io
             </a>

@@ -27,6 +27,11 @@ function pickString(cfEnv: EnvMap, key: string): string | undefined {
   return undefined;
 }
 
+export async function getRuntimeVar(key: string): Promise<string | undefined> {
+  const cfEnv = await readRuntimeEnv();
+  return pickString(cfEnv, key);
+}
+
 export async function getSupabaseAdminConfig(): Promise<{
   url: string | undefined;
   serviceKey: string | undefined;

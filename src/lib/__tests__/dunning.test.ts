@@ -6,6 +6,8 @@ import {
   nextPaydayAnchor,
 } from "../dunning-engine";
 import { signCardUpdateToken, verifyCardUpdateToken } from "../card-token";
+import { encryptSecret, decryptSecret } from "../crypto-secrets";
+import { renderDunningEmail } from "../mailer";
 
 describe("money utilities (integer minor units)", () => {
   it("sums amounts of identical currency accurately", () => {
@@ -94,5 +96,46 @@ describe("1-click card update tokens", () => {
       stripeInvoiceId: "in_456",
     });
     expect(verifyCardUpdateToken(`${token}tampered`)).toBeNull();
+  });
+});
+
+describe("AES-256-GCM secret encryption", () => {
+  it("encrypts and decrypts OAuth tokens losslessly", () => {
+    const raw = "sk_live_fake_oauth_access_token_123456";
+    const encrypted = encryptSecret(raw);
+    expect(encrypted).not.toContain(raw);
+    expect(decryptSecret(encrypted)).toBe(raw);
+  });
+});
+
+describe("localized dunning email rendering", () => {
+  it("renders French and English copy with 1-click URL", () => {
+    const fr = renderDunningEmail({
+      to: "client@acme.fr",
+      customerName: "Claire",
+      orgName: "Acme",
+      amountDueCents: 5900,
+      currency: "EUR",
+      category: "expired_card",
+      stepIndex: 1,
+      locale: "fr",
+      cardUpdateUrl: "https://payrescue.io/update-card/abc",
+    });
+    expect(fr.subject).toContain("expirée");
+    expect(fr.html).toContain("https://payrescue.io/update-card/abc");
+
+    const en = renderDunningEmail({
+      to: "client@acme.com",
+      customerName: "Alex",
+      orgName: "Acme",
+      amountDueCents: 9900,
+      currency: "USD",
+      category: "soft_funds",
+      stepIndex: 1,
+      locale: "en",
+      cardUpdateUrl: "https://payrescue.io/update-card/xyz",
+    });
+    expect(en.subject).toContain("Quick heads-up");
+    expect(en.text).toContain("https://payrescue.io/update-card/xyz");
   });
 });
