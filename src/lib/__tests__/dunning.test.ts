@@ -5,9 +5,16 @@ import {
   classifyDeclineCode,
   nextPaydayAnchor,
 } from "../dunning-engine";
-import { signCardUpdateToken, verifyCardUpdateToken } from "../card-token";
+import {
+  signCardUpdateToken,
+  verifyCardUpdateToken,
+  signOAuthState,
+  verifyOAuthState,
+  timingSafeStringEqual,
+} from "../card-token";
 import { encryptSecret, decryptSecret } from "../crypto-secrets";
 import { renderDunningEmail } from "../mailer";
+import { isAllowedVipWebhookUrl } from "../alerts";
 
 describe("money utilities (integer minor units)", () => {
   it("sums amounts of identical currency accurately", () => {
@@ -137,5 +144,54 @@ describe("localized dunning email rendering", () => {
     });
     expect(en.subject).toContain("Quick heads-up");
     expect(en.text).toContain("https://payrescue.io/update-card/xyz");
+  });
+
+  it("escapes HTML injection payloads in customerName and orgName", () => {
+    const rendered = renderDunningEmail({
+      to: "victim@acme.fr",
+      customerName: '<script>alert(1)</script>',
+      orgName: '<a href="https://evil.test">Bank</a>',
+      amountDueCents: 5900,
+      currency: "EUR",
+      category: "hard_decline",
+      stepIndex: 1,
+      locale: "fr",
+      cardUpdateUrl: "https://payrescue.io/update-card/abc",
+    });
+    expect(rendered.html).not.toContain("<script>");
+    expect(rendered.html).not.toContain('<a href="https://evil.test">');
+    expect(rendered.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+  });
+});
+
+describe("security controls (OAuth state, SSRF allowlist, timing-safe eq)", () => {
+  it("signs and verifies OAuth state and rejects tampering", () => {
+    const state = signOAuthState({ orgId: "org_123", userId: "usr_456" });
+    const parsed = verifyOAuthState(state);
+    expect(parsed?.orgId).toBe("org_123");
+    expect(parsed?.userId).toBe("usr_456");
+    expect(verifyOAuthState(`${state}x`)).toBeNull();
+  });
+
+  it("blocks SSRF URLs and allows only Slack/Discord HTTPS webhooks", () => {
+    expect(
+      isAllowedVipWebhookUrl("https://hooks.slack.com/services/T00/B00/XXXX")
+    ).toBe(true);
+    expect(
+      isAllowedVipWebhookUrl("https://discord.com/api/webhooks/123456/abcdef")
+    ).toBe(true);
+    expect(isAllowedVipWebhookUrl("https://169.254.169.254/latest/meta-data")).toBe(
+      false
+    );
+    expect(isAllowedVipWebhookUrl("https://evil.com/api/webhooks/123")).toBe(false);
+    expect(isAllowedVipWebhookUrl("http://hooks.slack.com/services/T00/B00/X")).toBe(
+      false
+    );
+  });
+
+  it("compares secrets in constant time", () => {
+    expect(timingSafeStringEqual("Bearer abc123", "Bearer abc123")).toBe(true);
+    expect(timingSafeStringEqual("Bearer abc123", "Bearer abc124")).toBe(false);
+    expect(timingSafeStringEqual("short", "much-longer")).toBe(false);
   });
 });

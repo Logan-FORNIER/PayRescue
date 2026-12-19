@@ -1,11 +1,19 @@
 import crypto from "node:crypto";
 
 function deriveAesKey(explicitSecret?: string): Buffer {
-  const secret =
-    explicitSecret ??
-    process.env.CARD_UPDATE_TOKEN_SECRET ??
-    "payrescue-dev-fallback-secret-change-in-prod";
-  return crypto.createHash("sha256").update(secret, "utf8").digest();
+  const secret = explicitSecret ?? process.env.CARD_UPDATE_TOKEN_SECRET;
+  if (secret && secret.length >= 32) {
+    return crypto.createHash("sha256").update(secret, "utf8").digest();
+  }
+  if (process.env.VITEST === "true" || process.env.NODE_ENV === "test") {
+    return crypto
+      .createHash("sha256")
+      .update("payrescue-vitest-only-secret-key-32chars-minimum", "utf8")
+      .digest();
+  }
+  throw new Error(
+    "CARD_UPDATE_TOKEN_SECRET must be configured with at least 32 characters."
+  );
 }
 
 /**

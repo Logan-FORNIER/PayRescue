@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getRuntimeVar } from "@/lib/supabase/admin";
 import { getOrCreateUserOrganization } from "@/lib/org";
+import { signOAuthState } from "@/lib/card-token";
 
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
@@ -25,15 +26,22 @@ export async function GET(request: Request) {
   }
 
   const clientId = await getRuntimeVar("STRIPE_CONNECT_CLIENT_ID");
-  if (!clientId) {
+  const tokenSecret = await getRuntimeVar("CARD_UPDATE_TOKEN_SECRET");
+  if (!clientId || !tokenSecret) {
     return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=connect_not_configured`);
   }
+
+  const signedState = signOAuthState(
+    { orgId: org.id, userId: user.id },
+    60 * 10,
+    tokenSecret
+  );
 
   const params = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
     scope: "read_write",
-    state: org.id,
+    state: signedState,
     redirect_uri: `${appUrl}/api/stripe/callback`,
   });
 

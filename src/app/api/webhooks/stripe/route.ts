@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, deduplicated: true }, { status: 200 });
     }
     return NextResponse.json(
-      { error: "Failed to persist webhook event.", detail: idempotencyError.message },
+      { error: "Failed to persist webhook event." },
       { status: 500 }
     );
   }
@@ -116,6 +116,9 @@ export async function POST(request: Request) {
       typeof invoice.customer === "string"
         ? invoice.customer
         : (invoice.customer?.id ?? "unknown_customer");
+    const subRef = invoice.parent?.subscription_details?.subscription;
+    const subscriptionId =
+      typeof subRef === "string" ? subRef : (subRef?.id ?? null);
 
     const { data: recoveryCase } = await supabase
       .from("recovery_cases")
@@ -124,6 +127,7 @@ export async function POST(request: Request) {
           org_id: orgId,
           stripe_invoice_id: invoice.id,
           stripe_customer_id: customerId,
+          stripe_subscription_id: subscriptionId,
           customer_email: invoice.customer_email ?? "unknown@example.com",
           customer_name: invoice.customer_name ?? null,
           amount_due_cents: amountDueCents,
@@ -133,7 +137,7 @@ export async function POST(request: Request) {
           status: "recovering",
           is_vip: isVip,
           hosted_invoice_url: invoice.hosted_invoice_url ?? null,
-          attempt_count: invoice.attempt_count ?? 1,
+          attempt_count: Math.max(1, invoice.attempt_count ?? 1),
         },
         { onConflict: "stripe_invoice_id" }
       )
@@ -141,22 +145,30 @@ export async function POST(request: Request) {
       .single();
 
     if (recoveryCase?.id) {
-      const plannedActions = buildDunningSchedule({
-        category,
-        occurredAt: new Date(event.created * 1000),
-        isVip,
-      });
+      // Prevent duplicate dunning schedules when Stripe fires subsequent retry failures
+      const { count: existingActionsCount } = await supabase
+        .from("dunning_actions")
+        .select("id", { count: "exact", head: true })
+        .eq("case_id", recoveryCase.id);
 
-      await supabase.from("dunning_actions").insert(
-        plannedActions.map((action) => ({
-          case_id: recoveryCase.id,
-          org_id: orgId,
-          action_type: action.actionType,
-          step_index: action.stepIndex,
-          status: "scheduled",
-          scheduled_for: action.scheduledFor.toISOString(),
-        }))
-      );
+      if ((existingActionsCount ?? 0) === 0) {
+        const plannedActions = buildDunningSchedule({
+          category,
+          occurredAt: new Date(event.created * 1000),
+          isVip,
+        });
+
+        await supabase.from("dunning_actions").insert(
+          plannedActions.map((action) => ({
+            case_id: recoveryCase.id,
+            org_id: orgId,
+            action_type: action.actionType,
+            step_index: action.stepIndex,
+            status: "scheduled",
+            scheduled_for: action.scheduledFor.toISOString(),
+          }))
+        );
+      }
     }
   } else if (event.type === "invoice.payment_succeeded") {
     const invoice = event.data.object as Stripe.Invoice;

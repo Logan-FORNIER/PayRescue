@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createStripeClient } from "@/lib/stripe-client";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
-import { signCardUpdateToken } from "@/lib/card-token";
+import { signCardUpdateToken, timingSafeStringEqual } from "@/lib/card-token";
 import { sendDunningEmail } from "@/lib/mailer";
 import { sendVipAlert } from "@/lib/alerts";
 import { normalizeCurrency } from "@/lib/money";
@@ -38,7 +38,11 @@ export async function POST(request: Request) {
   const expectedSecret = await getRuntimeVar("CRON_SECRET");
   const authHeader = request.headers.get("authorization");
 
-  if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
+  if (
+    !expectedSecret ||
+    !authHeader ||
+    !timingSafeStringEqual(authHeader, `Bearer ${expectedSecret}`)
+  ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

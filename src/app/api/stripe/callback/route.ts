@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { createStripeClient } from "@/lib/stripe-client";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { verifyOAuthState } from "@/lib/card-token";
 import { encryptSecret } from "@/lib/crypto-secrets";
 import { normalizeCurrency } from "@/lib/money";
 import { classifyDeclineCode } from "@/lib/dunning-engine";
@@ -12,18 +14,34 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const errorParam = url.searchParams.get("error");
-  const orgId = url.searchParams.get("state");
+  const rawState = url.searchParams.get("state");
   const appUrl = (await getRuntimeVar("NEXT_PUBLIC_APP_URL")) ?? url.origin;
 
   if (errorParam) {
     return NextResponse.redirect(
-      `${appUrl}/dashboard?stripe_error=${encodeURIComponent(errorParam)}`
+      `${appUrl}/dashboard?stripe_error=${encodeURIComponent(errorParam.slice(0, 80))}`
     );
   }
 
-  if (!code || !orgId) {
+  if (!code || !rawState) {
     return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=missing_code_or_state`);
   }
+
+  const tokenSecret = await getRuntimeVar("CARD_UPDATE_TOKEN_SECRET");
+  const verifiedState = verifyOAuthState(rawState, tokenSecret);
+  if (!verifiedState) {
+    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=invalid_or_expired_state`);
+  }
+
+  const authSupabase = await createServerSupabase();
+  const userRes = authSupabase ? await authSupabase.auth.getUser() : null;
+  const user = userRes?.data.user ?? null;
+
+  if (!user || user.id !== verifiedState.userId) {
+    return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=session_mismatch`);
+  }
+
+  const orgId = verifiedState.orgId;
 
   const stripeSecret = await getRuntimeVar("STRIPE_SECRET_KEY");
   if (!stripeSecret) {

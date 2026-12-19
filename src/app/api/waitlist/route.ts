@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createAdminClient, getSupabaseAdminConfig } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const WaitlistSchema = z.object({
   email: z.string().trim().email("Veuillez entrer une adresse email professionnelle valide."),
@@ -24,15 +24,10 @@ export async function POST(request: Request) {
 
   const supabase = await createAdminClient();
   if (!supabase) {
-    const cfg = await getSupabaseAdminConfig();
     return NextResponse.json(
       {
         ok: true,
         mode: "preview",
-        configStatus: {
-          hasUrl: Boolean(cfg.url),
-          hasServiceKey: Boolean(cfg.serviceKey),
-        },
         message:
           "Inscription enregistrée (mode prévisualisation locale). Ajoutez vos clés Supabase dans .env.local pour persister en base.",
       },

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOrCreateUserOrganization } from "@/lib/org";
+import { isAllowedVipWebhookUrl } from "@/lib/alerts";
 
 const UpdateOrgSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit contenir au moins 2 caractères.").max(80),
@@ -11,8 +12,8 @@ const UpdateOrgSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val === "" || val.startsWith("https://"),
-      "L'URL du webhook doit commencer par https://"
+      (val) => val === "" || isAllowedVipWebhookUrl(val),
+      "Seuls les webhooks HTTPS officiels Slack (hooks.slack.com) ou Discord (discord.com/api/webhooks) sont autorisés."
     ),
 });
 

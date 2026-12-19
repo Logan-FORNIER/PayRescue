@@ -19,6 +19,15 @@ export interface RenderedEmail {
   readonly text: string;
 }
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export function renderDunningEmail(input: DunningEmailInput): RenderedEmail {
   const isFrench = input.locale.toLowerCase().startsWith("fr");
   const amount = formatMoney(
@@ -81,14 +90,19 @@ export function renderDunningEmail(input: DunningEmailInput): RenderedEmail {
     ? "Mettre à jour ma carte (1 clic)"
     : "Update my card (1 click)";
 
+  const safeGreeting = escapeHtml(greeting);
+  const safeBodyLine = escapeHtml(bodyLine);
+  const safeCtaLabel = escapeHtml(ctaLabel);
+  const safeUrl = escapeHtml(input.cardUpdateUrl);
+
   const text = `${greeting}\n\n${bodyLine}\n\n${ctaLabel}: ${input.cardUpdateUrl}\n\n— ${input.orgName}`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0f172a; max-width: 560px; margin: 0 auto; line-height: 1.6;">
-      <p>${greeting}</p>
-      <p>${bodyLine}</p>
+      <p>${safeGreeting}</p>
+      <p>${safeBodyLine}</p>
       <p style="margin: 24px 0;">
-        <a href="${input.cardUpdateUrl}" style="display: inline-block; background: #1d4ed8; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-weight: 600;">
-          ${ctaLabel}
+        <a href="${safeUrl}" style="display: inline-block; background: #1d4ed8; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-weight: 600;">
+          ${safeCtaLabel}
         </a>
       </p>
       <p style="font-size: 12px; color: #64748b;">

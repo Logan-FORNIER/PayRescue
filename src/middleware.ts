@@ -37,5 +37,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/signup", "/api/stripe/connect", "/api/organization"],
+  matcher: [
+    "/dashboard/:path*",
+    "/login",
+    "/signup",
+    "/api/stripe/connect",
+    "/api/stripe/callback",
+    "/api/organization",
+  ],
 };

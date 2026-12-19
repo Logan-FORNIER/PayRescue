@@ -100,17 +100,28 @@ export default async function DashboardPage({
     }
   }
 
-  const recoveredCases = cases.filter((c) => c.status === "recovered");
-  const recoveringCases = cases.filter((c) => c.status === "recovering");
+  const primaryCurrency = normalizeCurrency(org?.default_currency ?? "EUR");
+  const recoveredCases = cases.filter(
+    (c) => c.status === "recovered" && c.currency === primaryCurrency
+  );
+  const recoveringCases = cases.filter(
+    (c) => c.status === "recovering" && c.currency === primaryCurrency
+  );
 
   const recoveredTotal = sumMoney(
-    recoveredCases.map((c) => ({ amountCents: c.recoveredAmountCents, currency: "EUR" })),
-    "EUR"
+    recoveredCases.map((c) => ({
+      amountCents: c.recoveredAmountCents,
+      currency: primaryCurrency,
+    })),
+    primaryCurrency
   );
 
   const atRiskTotal = sumMoney(
-    recoveringCases.map((c) => ({ amountCents: c.amountDueCents, currency: "EUR" })),
-    "EUR"
+    recoveringCases.map((c) => ({
+      amountCents: c.amountDueCents,
+      currency: primaryCurrency,
+    })),
+    primaryCurrency
   );
 
   const totalProcessedCents = recoveredTotal.amountCents + atRiskTotal.amountCents;
@@ -168,7 +179,7 @@ export default async function DashboardPage({
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               Connexion Stripe interrompue :{" "}
-              <code className="font-mono">{params.stripe_error}</code>
+              <code className="font-mono">{params.stripe_error.slice(0, 80)}</code>
             </span>
           </div>
         ) : null}
@@ -245,7 +256,7 @@ export default async function DashboardPage({
           <div className="rounded-xl border border-line bg-surface p-5">
             <p className="text-xs font-medium text-ink-muted">Récupéré ce mois-ci</p>
             <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-ledger">
-              +{formatMoney(recoveredTotal.amountCents, "EUR")}
+              +{formatMoney(recoveredTotal.amountCents, primaryCurrency)}
             </p>
             <p className="mt-1 text-xs text-ink-muted">
               {recoveredCases.length} facture{recoveredCases.length > 1 ? "s" : ""} sauvée
@@ -264,7 +275,7 @@ export default async function DashboardPage({
           <div className="rounded-xl border border-line bg-surface p-5">
             <p className="text-xs font-medium text-ink-muted">Montant en relance</p>
             <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-amber-alert">
-              {formatMoney(atRiskTotal.amountCents, "EUR")}
+              {formatMoney(atRiskTotal.amountCents, primaryCurrency)}
             </p>
             <p className="mt-1 text-xs text-ink-muted">
               {recoveringCases.length} facture{recoveringCases.length > 1 ? "s" : ""} active
