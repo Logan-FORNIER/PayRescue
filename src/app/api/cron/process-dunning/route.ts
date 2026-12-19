@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
+import { createStripeClient } from "@/lib/stripe-client";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 import { signCardUpdateToken } from "@/lib/card-token";
 import { sendDunningEmail } from "@/lib/mailer";
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   const resendApiKey = await getRuntimeVar("RESEND_API_KEY");
   const emailFrom = (await getRuntimeVar("EMAIL_FROM")) ?? "billing@payrescue.io";
   const stripeSecret = await getRuntimeVar("STRIPE_SECRET_KEY");
-  const stripe = stripeSecret ? new Stripe(stripeSecret) : null;
+  const stripe = stripeSecret ? createStripeClient(stripeSecret) : null;
 
   let processed = 0;
   let skipped = 0;

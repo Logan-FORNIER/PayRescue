@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
 import { z } from "zod";
+import { createStripeClient } from "@/lib/stripe-client";
 import { verifyCardUpdateToken } from "@/lib/card-token";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const stripe = new Stripe(stripeSecret);
+  const stripe = createStripeClient(stripeSecret);
   const stripeAccount = String(conn.stripe_account_id);
 
   if (parsed.data.action === "create_setup_intent") {

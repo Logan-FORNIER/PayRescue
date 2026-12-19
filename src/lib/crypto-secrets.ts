@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 
-function deriveAesKey(): Buffer {
+function deriveAesKey(explicitSecret?: string): Buffer {
   const secret =
+    explicitSecret ??
     process.env.CARD_UPDATE_TOKEN_SECRET ??
     "payrescue-dev-fallback-secret-change-in-prod";
   return crypto.createHash("sha256").update(secret, "utf8").digest();
@@ -11,8 +12,8 @@ function deriveAesKey(): Buffer {
  * Encrypts a sensitive string (e.g. Stripe OAuth token) using AES-256-GCM.
  * Output format: base64url(iv).base64url(authTag).base64url(ciphertext)
  */
-export function encryptSecret(plaintext: string): string {
-  const key = deriveAesKey();
+export function encryptSecret(plaintext: string, explicitSecret?: string): string {
+  const key = deriveAesKey(explicitSecret);
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
   const encrypted = Buffer.concat([
@@ -26,7 +27,7 @@ export function encryptSecret(plaintext: string): string {
 /**
  * Decrypts a payload produced by `encryptSecret`.
  */
-export function decryptSecret(payload: string): string {
+export function decryptSecret(payload: string, explicitSecret?: string): string {
   const parts = payload.split(".");
   if (parts.length !== 3) {
     throw new Error("Invalid encrypted secret format.");
@@ -36,7 +37,7 @@ export function decryptSecret(payload: string): string {
     throw new Error("Malformed encrypted secret components.");
   }
 
-  const key = deriveAesKey();
+  const key = deriveAesKey(explicitSecret);
   const iv = Buffer.from(ivB64, "base64url");
   const authTag = Buffer.from(tagB64, "base64url");
   const ciphertext = Buffer.from(dataB64, "base64url");

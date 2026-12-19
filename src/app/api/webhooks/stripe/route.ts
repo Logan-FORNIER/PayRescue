@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createStripeClient } from "@/lib/stripe-client";
+import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 import { normalizeCurrency } from "@/lib/money";
 import {
   buildDunningSchedule,
@@ -9,14 +10,7 @@ import {
 
 export const runtime = "nodejs";
 
-function getStripeClient(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return null;
-  return new Stripe(key);
-}
-
 function extractDeclineCode(invoice: Stripe.Invoice): string {
-  // Stripe v18 exposes last_finalization_error or charge/payment_intent decline details
   const errorCode = invoice.last_finalization_error?.decline_code;
   if (typeof errorCode === "string" && errorCode.length > 0) {
     return errorCode;
@@ -29,15 +23,17 @@ function extractDeclineCode(invoice: Stripe.Invoice): string {
 }
 
 export async function POST(request: Request) {
-  const stripe = getStripeClient();
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const stripeKey = await getRuntimeVar("STRIPE_SECRET_KEY");
+  const webhookSecret = await getRuntimeVar("STRIPE_WEBHOOK_SECRET");
 
-  if (!stripe || !webhookSecret) {
+  if (!stripeKey || !webhookSecret) {
     return NextResponse.json(
       { error: "Stripe webhook environment variables are not configured." },
       { status: 503 }
     );
   }
+
+  const stripe = createStripeClient(stripeKey);
 
   const signature = request.headers.get("stripe-signature");
   if (!signature) {
@@ -48,7 +44,13 @@ export async function POST(request: Request) {
   let event: Stripe.Event;
 
   try {
-    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+    event = await stripe.webhooks.constructEventAsync(
+      rawBody,
+      signature,
+      webhookSecret,
+      undefined,
+      Stripe.createSubtleCryptoProvider()
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Invalid signature";
     return NextResponse.json({ error: `Webhook signature failed: ${message}` }, { status: 400 });

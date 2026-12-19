@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
+import type Stripe from "stripe";
+import { createStripeClient } from "@/lib/stripe-client";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 import { encryptSecret } from "@/lib/crypto-secrets";
 import { normalizeCurrency } from "@/lib/money";
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${appUrl}/dashboard?stripe_error=stripe_secret_missing`);
   }
 
-  const stripe = new Stripe(stripeSecret);
+  const stripe = createStripeClient(stripeSecret);
   let oauthRes: Stripe.OAuthToken;
 
   try {
@@ -55,18 +56,26 @@ export async function GET(request: Request) {
 
   const supabase = await createAdminClient();
   if (supabase) {
-    await supabase.from("stripe_connections").upsert(
-      {
-        org_id: orgId,
-        stripe_account_id: stripeAccountId,
-        access_token_encrypted: encryptSecret(accessToken),
-        refresh_token_encrypted: oauthRes.refresh_token
-          ? encryptSecret(oauthRes.refresh_token)
-          : null,
-        livemode: Boolean(oauthRes.livemode),
-      },
-      { onConflict: "stripe_account_id" }
-    );
+    try {
+      const secretKey = await getRuntimeVar("CARD_UPDATE_TOKEN_SECRET");
+      await supabase.from("stripe_connections").upsert(
+        {
+          org_id: orgId,
+          stripe_account_id: stripeAccountId,
+          access_token_encrypted: encryptSecret(accessToken, secretKey),
+          refresh_token_encrypted: oauthRes.refresh_token
+            ? encryptSecret(oauthRes.refresh_token, secretKey)
+            : null,
+          livemode: Boolean(oauthRes.livemode),
+        },
+        { onConflict: "stripe_account_id" }
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "db_save_failed";
+      return NextResponse.redirect(
+        `${appUrl}/dashboard?stripe_error=${encodeURIComponent(msg)}`
+      );
+    }
 
     // Initial 30-day sync of open unpaid invoices so the merchant immediately sees recoverable revenue
     try {
