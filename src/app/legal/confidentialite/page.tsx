@@ -5,7 +5,8 @@ import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
   title: "Politique de Confidentialité (RGPD) — PayRescue",
-  description: "Protection des données personnelles et sécurité Stripe chez PayRescue.",
+  description:
+    "Protection des données personnelles, bases légales, durées de conservation, transferts UE/USA et droits RGPD chez PayRescue.",
 };
 
 export default function ConfidentialitePage() {
@@ -25,7 +26,8 @@ export default function ConfidentialitePage() {
           Politique de Confidentialité (RGPD)
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
-          Hébergement des données en Union Européenne (Francfort,{" "}
+          Conforme aux Articles 13 et 44 du Règlement (UE) 2016/679 (RGPD) — Base de données
+          hébergée en Union Européenne (Francfort,{" "}
           <code className="font-mono text-xs">eu-central-1</code>).
         </p>
 
@@ -43,23 +45,93 @@ export default function ConfidentialitePage() {
           </section>
 
           <section>
-            <h2 className="text-base font-semibold text-ink">2. Données traitées</h2>
+            <h2 className="text-base font-semibold text-ink">
+              2. Finalités, bases légales et durées de conservation
+            </h2>
+            <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line bg-canvas text-ink">
+                    <th className="px-3.5 py-2.5 font-semibold">Traitement</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Base légale (RGPD)</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Durée de conservation</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  <tr>
+                    <td className="px-3.5 py-2.5 font-medium text-ink">
+                      Liste d&apos;attente bêta
+                    </td>
+                    <td className="px-3.5 py-2.5">Consentement (Art. 6.1.a)</td>
+                    <td className="px-3.5 py-2.5">3 ans max. après dernier contact</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3.5 py-2.5 font-medium text-ink">
+                      Compte client & relances Stripe
+                    </td>
+                    <td className="px-3.5 py-2.5">Exécution du contrat (Art. 6.1.b)</td>
+                    <td className="px-3.5 py-2.5">Durée du contrat + 30 jours</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3.5 py-2.5 font-medium text-ink">
+                      Facturation & comptabilité
+                    </td>
+                    <td className="px-3.5 py-2.5">Obligation légale (Art. 6.1.c)</td>
+                    <td className="px-3.5 py-2.5">10 ans (Code de commerce)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">
+              3. Sous-traitants & Transferts hors Union Européenne (Art. 44 RGPD)
+            </h2>
             <p className="mt-2">
-              Nous traitons uniquement les données strictement nécessaires au service :
-              adresse email professionnelle, métadonnées de factures Stripe (identifiant,
-              montant, devise, motif de refus) et jetons OAuth chiffrés en AES-256-GCM.
+              La base de données principale (Supabase) est hébergée en Allemagne (UE).
+              Certains prestataires techniques (Cloudflare, Stripe, Resend) sont établis aux
+              États-Unis ; ces transferts sont encadrés par le cadre{" "}
+              <strong className="text-ink">EU-US Data Privacy Framework (DPF)</strong> et/ou
+              les <strong className="text-ink">Clauses Contractuelles Types (CCT)</strong> de
+              la Commission européenne. Consultez la liste complète dans notre{" "}
+              <Link href="/legal/dpa" className="text-cobalt hover:underline">
+                Accord de Sous-Traitance (DPA)
+              </Link>
+              .
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-semibold text-ink">3. Vos droits RGPD</h2>
+            <h2 className="text-base font-semibold text-ink">
+              4. Cookies et stockage local (exemption CNIL)
+            </h2>
             <p className="mt-2">
-              Vous disposez d&apos;un droit d&apos;accès, de rectification, de portabilité et
-              de suppression de vos données. Pour exercer ces droits, écrivez à{" "}
+              PayRescue n&apos;utilise{" "}
+              <strong className="text-ink">
+                aucun cookie publicitaire ni outil de suivi tiers
+              </strong>
+              . Seuls des traceurs strictement nécessaires au fonctionnement du service sont
+              utilisés (cookie de session Supabase Auth et préférence d&apos;affichage
+              clair/sombre dans <code className="font-mono text-xs">localStorage</code>),
+              dispensés de consentement préalable.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">
+              5. Vos droits RGPD & Réclamation CNIL
+            </h2>
+            <p className="mt-2">
+              Vous disposez d&apos;un droit d&apos;accès, de rectification, de portabilité
+              (disponible en un clic depuis votre espace client), d&apos;opposition et
+              d&apos;effacement de vos données. Pour exercer ces droits, écrivez à{" "}
               <a href="mailto:contact@payrescue.io" className="text-cobalt hover:underline">
                 contact@payrescue.io
               </a>{" "}
-              (réponse garantie sous 72 h ouvrées).
+              (réponse sous 72 h ouvrées). Si vous estimez que vos droits ne sont pas
+              respectés, vous pouvez introduire une réclamation auprès de la{" "}
+              <strong className="text-ink">CNIL</strong> (www.cnil.fr).
             </p>
           </section>
         </div>
