@@ -33,10 +33,14 @@ export default function MentionsLegalesPage() {
           <section>
             <h2 className="text-base font-semibold text-ink">1. Éditeur du site</h2>
             <p className="mt-2">
-              Le service <strong className="text-ink">PayRescue</strong> est édité par{" "}
-              <strong className="text-ink">Logan Fornier</strong> (Entrepreneur Individuel —
-              [SIRET à renseigner lors de l&apos;ouverture commerciale], [Adresse de
-              domiciliation en France]).
+              Le service <strong className="text-ink">PayRescue</strong> est actuellement
+              exploité en phase de{" "}
+              <strong className="text-ink">bêta privée non commerciale</strong> (aucune
+              facturation n&apos;est effectuée à ce stade). Il est édité à titre personnel
+              par <strong className="text-ink">Logan Fornier</strong> (France). Les
+              identifiants d&apos;entreprise (numéro SIRET et adresse professionnelle) seront
+              publiés sur cette page préalablement à l&apos;ouverture de la facturation
+              commerciale.
             </p>
             <p className="mt-2">
               Contact :{" "}
