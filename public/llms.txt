@@ -1,0 +1,45 @@
+# PayRescue
+
+> Flat-rate Stripe failed-payment recovery (smart dunning) for B2B SaaS and subscription businesses. Zero revenue share, decline-code segmentation, and 1-click no-login card updates via Stripe Elements.
+
+## What PayRescue Does
+PayRescue connects to a merchant's Stripe account via Stripe Connect OAuth and automatically recovers involuntary churn from failed recurring invoices:
+- **Decline-code segmentation**: reads the exact Stripe `decline_code` in real time instead of sending identical generic emails.
+  - `insufficient_funds` (~44% of failures): sends a soft Day-0 heads-up without cutting access and schedules Stripe retries around common paydays (1st, 5th, 15th, 28th).
+  - `expired_card` (~28% of failures): sends an immediate H+1 email with a tokenized 1-click no-login Stripe Elements card update link.
+  - `do_not_honor` / bank declines: explains the bank block clearly and lets the customer add another card in 1 click.
+- **1-Click No-Login Card Update**: mobile-first branded page powered by Stripe Elements (`SetupIntent` + immediate `invoices.pay()`). Customers never need to remember a password.
+- **VIP Alerts**: instant Slack or Discord webhook alerts when a high-value invoice fails (customizable threshold).
+- **In-App Recovery Banner**: optional 1-line JavaScript widget showing an active payment banner inside the merchant's own SaaS.
+
+## Flat-Rate Pricing (0% Commission)
+PayRescue never charges a percentage of recovered revenue:
+- **Starter**: €29/month (approx. $31/mo or £25/mo at live ECB FX rates) — up to €10,000 MRR, unlimited dunning emails, 1-click card update page, decline-code segmentation.
+- **Growth**: €59/month — up to €50,000 MRR, custom sending domain (SPF/DKIM), multi-language templates, Slack/Discord VIP alerts.
+- **Scale**: €119/month — unlimited MRR, multi-account Stripe Connect, CSV accounting exports, priority support.
+- **Free trial**: free until the first recovered payment. Private beta founders receive 50% off for life.
+
+## Supported Currencies & Stack
+- **Currencies**: EUR, USD, GBP (with live ECB FX rate conversion in the ROI calculator).
+- **Billing provider**: Stripe only (Stripe Connect OAuth + Stripe Webhooks).
+
+## Security, Privacy & GDPR
+- **Zero card storage**: PayRescue never touches, logs, or stores credit card numbers or CVC codes. All card entry happens directly inside Stripe Elements (PCI-DSS Level 1).
+- **EU Database**: PostgreSQL hosted in Frankfurt, Germany (`eu-central-1` via Supabase) with Row Level Security (RLS).
+- **Token Security**: Stripe OAuth tokens encrypted at rest with AES-256-GCM; 1-click card update URLs signed with HMAC-SHA256 with automatic expiration.
+- **GDPR**: Article 28 DPA available at `/legal/dpa` and 1-click JSON data export in the dashboard.
+
+## Current Limitations (Honest Scope)
+- Stripe-only in v1 (no Paddle, LemonSqueezy, or PayPal yet).
+- Email + in-app banner + Slack/Discord VIP alerts only (no SMS/WhatsApp dunning in v1).
+- Currently in private beta (waitlist open for founders).
+
+## Key Pages
+- Homepage & Live ROI Calculator (EUR/USD/GBP): https://payrescue.logan-fornier.workers.dev/
+- Interactive ROI Dashboard Demo: https://payrescue.logan-fornier.workers.dev/demo
+- 1-Click Card Update Demo: https://payrescue.logan-fornier.workers.dev/update-card/demo
+- Flat-Rate Churnkey Alternative: https://payrescue.logan-fornier.workers.dev/alternatives/churnkey
+- Guide — Recovering Stripe `insufficient_funds` Payments: https://payrescue.logan-fornier.workers.dev/guides/stripe-insufficient-funds
+- Live System Status: https://payrescue.logan-fornier.workers.dev/status
+- GDPR Data Processing Agreement (DPA): https://payrescue.logan-fornier.workers.dev/legal/dpa
+- Privacy Policy: https://payrescue.logan-fornier.workers.dev/legal/confidentialite

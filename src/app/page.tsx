@@ -73,9 +73,49 @@ const PLANS = [
   },
 ] as const;
 
+const FAQ_ITEMS = [
+  {
+    question: "PayRescue stocke-t-il les numéros de carte bancaire ?",
+    answer:
+      "Non, jamais. Toutes les saisies de cartes bancaires passent exclusivement par Stripe Elements (certifié PCI-DSS niveau 1). PayRescue ne reçoit ni ne stocke aucun numéro de carte ou CVC.",
+  },
+  {
+    question: "PayRescue prélève-t-il une commission sur les revenus récupérés ?",
+    answer:
+      "Non. Les tarifs sont strictement fixes (29 €, 59 € ou 119 €/mois selon votre tranche de MRR), avec 0 % de commission sur les paiements récupérés.",
+  },
+  {
+    question: "Quelles devises et plateformes de paiement sont supportées ?",
+    answer:
+      "PayRescue fonctionne nativement avec les comptes Stripe en EUR (€), USD ($) et GBP (£), avec conversion en direct au taux de la Banque Centrale Européenne dans le simulateur.",
+  },
+  {
+    question: "Où sont hébergées les données et PayRescue est-il conforme au RGPD ?",
+    answer:
+      "La base de données PostgreSQL est hébergée en Union Européenne (Francfort, eu-central-1), les tokens OAuth Stripe sont chiffrés en AES-256-GCM, un DPA Article 28 est fourni et l'export RGPD se fait en 1 clic.",
+  },
+] as const;
+
+const JSON_LD_FAQ = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ_ITEMS.map((item) => ({
+    "@type": "Question",
+    name: item.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.answer,
+    },
+  })),
+};
+
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD_FAQ) }}
+      />
       <Navbar />
 
       <main>
@@ -293,6 +333,25 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* FAQ Factuelle (SEO / GEO) */}
+        <section id="faq" className="border-t border-line py-20">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              Questions fréquentes (Sécurité, Tarifs & RGPD)
+            </h2>
+            <dl className="mt-8 divide-y divide-line rounded-xl border border-line bg-surface">
+              {FAQ_ITEMS.map((item) => (
+                <div key={item.question} className="p-6">
+                  <dt className="text-sm font-semibold text-ink">{item.question}</dt>
+                  <dd className="mt-2 text-sm leading-relaxed text-ink-muted">
+                    {item.answer}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
         {/* Section Bêta / Validation */}
         <section id="beta" className="border-t border-line bg-surface py-20">
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
@@ -324,6 +383,12 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
           <p>© {new Date().getFullYear()} PayRescue. Non affilié à Stripe, Inc.</p>
           <div className="flex flex-wrap gap-5">
+            <Link href="/alternatives/churnkey" className="hover:text-ink">
+              Alternative Churnkey
+            </Link>
+            <Link href="/guides/stripe-insufficient-funds" className="hover:text-ink">
+              Guide insufficient_funds
+            </Link>
             <Link href="/demo" className="hover:text-ink">
               Démo Dashboard
             </Link>
