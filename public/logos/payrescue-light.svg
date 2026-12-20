@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" role="img" aria-label="PayRescue">
+  <rect width="40" height="40" rx="10" fill="#0F172A"/>
+  <!-- Minimalist geometric P stem + recovery loop -->
+  <path
+    d="M13 29V11H21.5C25.09 11 28 13.69 28 17C28 20.31 25.09 23 21.5 23H17"
+    stroke="#FFFFFF"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Precision recovery return chevron (Emerald Ledger) -->
+  <path
+    d="M20.5 26.5L17 23L20.5 19.5"
+    stroke="#10B981"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

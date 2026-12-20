@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { PayRescueLogo } from "@/components/PayRescueLogo";
 import { AuthForm } from "@/components/AuthForm";
 import { getRuntimeVar } from "@/lib/supabase/admin";
 
@@ -20,10 +20,8 @@ export default async function SignupPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-12">
       <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-7 shadow-xs">
-        <Link href="/" className="inline-flex items-center gap-2 text-ink">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cobalt text-white">
-            <ShieldCheck className="h-4 w-4" />
-          </span>
+        <Link href="/" className="inline-flex items-center gap-2.5 text-ink">
+          <PayRescueLogo size={32} />
           <span className="text-base font-semibold">PayRescue</span>
         </Link>
 

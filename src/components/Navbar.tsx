@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { PayRescueLogo } from "@/components/PayRescueLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function Navbar() {
@@ -7,9 +7,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5 text-ink">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cobalt text-white">
-            <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-          </span>
+          <PayRescueLogo size={32} />
           <span className="text-base font-semibold tracking-tight">PayRescue</span>
         </Link>
 
