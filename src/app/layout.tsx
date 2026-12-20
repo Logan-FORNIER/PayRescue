@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "PayRescue — Récupération intelligente des paiements Stripe à prix fixe",
   description:
     "Récupérez automatiquement 40 % à 70 % de vos paiements Stripe échoués grâce aux relances segmentées par motif de refus et à la mise à jour de carte en 1 clic. Prix fixe, 0 % de commission.",
+  verification: {
+    google: "YxjCPZ2CSg8pp25oTcjccYxDGhsuzeLs42Faglzmwu0",
+  },
 };
 
 const THEME_INIT_SCRIPT = `
