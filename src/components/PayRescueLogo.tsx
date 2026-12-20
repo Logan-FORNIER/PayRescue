@@ -7,7 +7,7 @@ export function PayRescueLogo({ size = 32 }: PayRescueLogoProps) {
     <span className="inline-flex shrink-0 items-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logos/payrescue-light.svg"
+        src="/logos/payrescue-light.webp"
         alt="PayRescue"
         width={size}
         height={size}
@@ -15,7 +15,7 @@ export function PayRescueLogo({ size = 32 }: PayRescueLogoProps) {
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logos/payrescue-dark.svg"
+        src="/logos/payrescue-dark.webp"
         alt="PayRescue"
         width={size}
         height={size}
