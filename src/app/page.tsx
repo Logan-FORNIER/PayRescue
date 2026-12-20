@@ -342,8 +342,8 @@ export default function HomePage() {
             <Link href="/legal/dpa" className="hover:text-ink">
               Sous-traitance (DPA)
             </Link>
-            <a href="mailto:contact@payrescue.io" className="hover:text-ink">
-              contact@payrescue.io
+            <a href="mailto:logan.fornier@orange.fr" className="hover:text-ink">
+              logan.fornier@orange.fr
             </a>
           </div>
         </div>

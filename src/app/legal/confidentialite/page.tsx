@@ -126,8 +126,8 @@ export default function ConfidentialitePage() {
               Vous disposez d&apos;un droit d&apos;accès, de rectification, de portabilité
               (disponible en un clic depuis votre espace client), d&apos;opposition et
               d&apos;effacement de vos données. Pour exercer ces droits, écrivez à{" "}
-              <a href="mailto:contact@payrescue.io" className="text-cobalt hover:underline">
-                contact@payrescue.io
+              <a href="mailto:logan.fornier@orange.fr" className="text-cobalt hover:underline">
+                logan.fornier@orange.fr
               </a>{" "}
               (réponse sous 72 h ouvrées). Si vous estimez que vos droits ne sont pas
               respectés, vous pouvez introduire une réclamation auprès de la{" "}

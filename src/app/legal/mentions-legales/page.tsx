@@ -44,8 +44,8 @@ export default function MentionsLegalesPage() {
             </p>
             <p className="mt-2">
               Contact :{" "}
-              <a href="mailto:contact@payrescue.io" className="text-cobalt hover:underline">
-                contact@payrescue.io
+              <a href="mailto:logan.fornier@orange.fr" className="text-cobalt hover:underline">
+                logan.fornier@orange.fr
               </a>
             </p>
           </section>
