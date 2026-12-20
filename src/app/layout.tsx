@@ -21,6 +21,9 @@ export const metadata: Metadata = {
     "Récupérez automatiquement 40 % à 70 % de vos paiements Stripe échoués grâce aux relances segmentées par motif de refus et à la mise à jour de carte en 1 clic. Prix fixe, 0 % de commission.",
   verification: {
     google: "YxjCPZ2CSg8pp25oTcjccYxDGhsuzeLs42Faglzmwu0",
+    other: {
+      "msvalidate.01": "AA8D41FFD522CA9505EB446267838BE0",
+    },
   },
 };
 
