@@ -19,7 +19,7 @@ export function Navbar() {
           <a href="#tarifs" className="transition-colors hover:text-ink">
             Tarifs fixes
           </a>
-          <Link href="/dashboard" className="transition-colors hover:text-ink">
+          <Link href="/demo" className="transition-colors hover:text-ink">
             Démo Dashboard
           </Link>
           <Link href="/update-card/demo" className="transition-colors hover:text-ink">
@@ -29,7 +29,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/dashboard"
+            href="/demo"
             className="hidden rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-ink/30 sm:inline-flex"
           >
             Voir la démo

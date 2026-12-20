@@ -26,6 +26,7 @@ export function AuthForm({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [state, setState] = useState<FormState>({ status: "idle" });
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -40,19 +41,33 @@ export function AuthForm({
       });
 
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            inviteCode: inviteCode.trim(),
+          }),
+        });
+
+        const payload = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !payload.ok) {
+          setState({
+            status: "error",
+            message: payload.error ?? "Inscription refusée.",
+          });
+          return;
+        }
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
-        if (error) {
-          setState({ status: "error", message: error.message });
-          return;
-        }
-        if (!data.session) {
+        if (signInError) {
           setState({
             status: "confirm_email",
-            message:
-              "Compte créé ! Vérifiez votre boîte email pour confirmer votre adresse puis connectez-vous.",
+            message: "Compte créé ! Vous pouvez maintenant vous connecter.",
           });
           return;
         }
@@ -83,6 +98,23 @@ export function AuthForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {mode === "signup" ? (
+        <div>
+          <label htmlFor="auth-invite" className="block text-xs font-medium text-ink">
+            Code d&apos;invitation bêta
+          </label>
+          <input
+            id="auth-invite"
+            type="text"
+            required
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            placeholder="Code reçu par email"
+            className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 font-mono text-sm text-ink focus:border-cobalt focus:outline-none"
+          />
+        </div>
+      ) : null}
+
       <div>
         <label htmlFor="auth-email" className="block text-xs font-medium text-ink">
           Email professionnel
@@ -144,23 +176,23 @@ export function AuthForm({
         {state.status === "submitting"
           ? "Chargement..."
           : mode === "signup"
-            ? "Créer mon compte bêta"
+            ? "Activer mon compte bêta"
             : "Se connecter"}
       </button>
 
       <p className="text-center text-xs text-ink-muted">
         {mode === "signup" ? (
           <>
-            Déjà inscrit ?{" "}
-            <Link href="/login" className="font-semibold text-cobalt hover:underline">
-              Se connecter
+            Pas encore de code ?{" "}
+            <Link href="/#beta" className="font-semibold text-cobalt hover:underline">
+              Rejoindre la liste d&apos;attente
             </Link>
           </>
         ) : (
           <>
-            Pas encore de compte ?{" "}
+            Vous avez un code d&apos;invitation ?{" "}
             <Link href="/signup" className="font-semibold text-cobalt hover:underline">
-              Créer un compte
+              Activer mon compte
             </Link>
           </>
         )}

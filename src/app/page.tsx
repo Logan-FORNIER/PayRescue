@@ -101,7 +101,7 @@ export default function HomePage() {
                   Démarrer gratuitement (bêta -50 %)
                 </a>
                 <Link
-                  href="/dashboard"
+                  href="/demo"
                   className="inline-flex items-center rounded-lg border border-line bg-surface px-5 py-3 text-sm font-semibold text-ink transition-colors hover:border-ink/30"
                 >
                   Explorer le dashboard démo
@@ -324,7 +324,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
           <p>© {new Date().getFullYear()} PayRescue. Non affilié à Stripe, Inc.</p>
           <div className="flex flex-wrap gap-5">
-            <Link href="/dashboard" className="hover:text-ink">
+            <Link href="/demo" className="hover:text-ink">
               Démo Dashboard
             </Link>
             <Link href="/update-card/demo" className="hover:text-ink">

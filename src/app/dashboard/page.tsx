@@ -1,19 +1,20 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft, Link2, LogOut, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { RecoveryDashboardClient } from "@/components/RecoveryDashboardClient";
 import { OrgSettingsPanel } from "@/components/OrgSettingsPanel";
-import { DEMO_RECOVERY_CASES, type RecoveryCaseRecord } from "@/lib/demo-data";
+import type { RecoveryCaseRecord } from "@/lib/demo-data";
 import { formatMoney, normalizeCurrency, sumMoney } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { getOrCreateUserOrganization, type OrganizationRecord } from "@/lib/org";
+import { getOrCreateUserOrganization } from "@/lib/org";
 import type { DeclineCategory } from "@/lib/dunning-engine";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Dashboard ROI — PayRescue",
+  title: "Espace Client — PayRescue",
   description: "Suivi temps réel des paiements Stripe récupérés et des relances en cours.",
 };
 
@@ -38,66 +39,65 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ stripe_connected?: string; stripe_error?: string }>;
 }) {
-  const params = await searchParams;
   const authSupabase = await createServerSupabase();
   const userRes = authSupabase ? await authSupabase.auth.getUser() : null;
   const user = userRes?.data.user ?? null;
 
-  let org: OrganizationRecord | null = null;
+  // Strictly private route: unauthenticated visitors are redirected to /login
+  if (!user) {
+    redirect("/login");
+  }
+
+  const params = await searchParams;
+  const org = await getOrCreateUserOrganization({
+    userId: user.id,
+    email: user.email,
+  });
+
   let connectedStripeAccountId: string | null = null;
-  let cases: readonly RecoveryCaseRecord[] = DEMO_RECOVERY_CASES;
-  let isLiveTenant = false;
+  let cases: RecoveryCaseRecord[] = [];
 
-  if (user) {
-    org = await getOrCreateUserOrganization({
-      userId: user.id,
-      email: user.email,
-    });
+  const admin = await createAdminClient();
+  if (org && admin) {
+    const [connRes, casesRes] = await Promise.all([
+      admin
+        .from("stripe_connections")
+        .select("stripe_account_id")
+        .eq("org_id", org.id)
+        .maybeSingle(),
+      admin
+        .from("recovery_cases")
+        .select(
+          "id, stripe_invoice_id, customer_name, customer_email, amount_due_cents, recovered_amount_cents, currency, decline_code, decline_category, status, is_vip, attempt_count, created_at"
+        )
+        .eq("org_id", org.id)
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
 
-    const admin = await createAdminClient();
-    if (org && admin) {
-      isLiveTenant = true;
+    connectedStripeAccountId = connRes.data?.stripe_account_id
+      ? String(connRes.data.stripe_account_id)
+      : null;
 
-      const [connRes, casesRes] = await Promise.all([
-        admin
-          .from("stripe_connections")
-          .select("stripe_account_id")
-          .eq("org_id", org.id)
-          .maybeSingle(),
-        admin
-          .from("recovery_cases")
-          .select(
-            "id, stripe_invoice_id, customer_name, customer_email, amount_due_cents, recovered_amount_cents, currency, decline_code, decline_category, status, is_vip, attempt_count, created_at"
-          )
-          .eq("org_id", org.id)
-          .order("created_at", { ascending: false })
-          .limit(50),
-      ]);
-
-      connectedStripeAccountId = connRes.data?.stripe_account_id
-        ? String(connRes.data.stripe_account_id)
-        : null;
-
-      cases = ((casesRes.data ?? []) as unknown as DbRecoveryRow[]).map((row) => ({
-        id: row.id,
-        stripeInvoiceId: row.stripe_invoice_id,
-        customerName: row.customer_name ?? row.customer_email,
-        customerEmail: row.customer_email,
-        amountDueCents: Number(row.amount_due_cents),
-        recoveredAmountCents: Number(row.recovered_amount_cents),
-        currency: normalizeCurrency(row.currency),
-        declineCode: row.decline_code,
-        declineCategory: row.decline_category,
-        status: row.status,
-        isVip: Boolean(row.is_vip),
-        emailsSent: Number(row.attempt_count ?? 1),
-        nextActionLabel:
-          row.status === "recovered"
-            ? "Paiement récupéré via Stripe"
-            : "Séquence de relance active",
-        createdAtIso: row.created_at,
-      }));
-    }
+    cases = ((casesRes.data ?? []) as unknown as DbRecoveryRow[]).map((row) => ({
+      id: row.id,
+      stripeInvoiceId: row.stripe_invoice_id,
+      customerName: row.customer_name ?? row.customer_email,
+      customerEmail: row.customer_email,
+      amountDueCents: Number(row.amount_due_cents),
+      recoveredAmountCents: Number(row.recovered_amount_cents),
+      currency: normalizeCurrency(row.currency),
+      declineCode: row.decline_code,
+      declineCategory: row.decline_category,
+      status: row.status,
+      isVip: Boolean(row.is_vip),
+      emailsSent: Number(row.attempt_count ?? 1),
+      nextActionLabel:
+        row.status === "recovered"
+          ? "Paiement récupéré via Stripe"
+          : "Séquence de relance active",
+      createdAtIso: row.created_at,
+    }));
   }
 
   const primaryCurrency = normalizeCurrency(org?.default_currency ?? "EUR");
@@ -141,35 +141,13 @@ export default async function DashboardPage({
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        {!user ? (
-          <div className="mb-6 flex flex-col justify-between gap-3 rounded-xl border border-cobalt/30 bg-cobalt/5 px-5 py-4 sm:flex-row sm:items-center">
-            <p className="text-sm text-ink">
-              <strong>Mode démonstration :</strong> l&apos;accès Stripe Live ouvre par vagues
-              bêta privées (-50 % à vie). Réservez votre place pour être activé en priorité.
-            </p>
-            <div className="flex shrink-0 gap-2.5">
-              <Link
-                href="/login"
-                className="rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:border-ink/30"
-              >
-                Déjà invité ?
-              </Link>
-              <Link
-                href="/#beta"
-                className="rounded-lg bg-cobalt px-3.5 py-2 text-xs font-semibold text-white hover:bg-cobalt-hover"
-              >
-                Rejoindre la bêta
-              </Link>
-            </div>
-          </div>
-        ) : null}
-
         {params.stripe_connected ? (
           <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-emerald-ledger/30 bg-emerald-soft px-4 py-3 text-sm text-emerald-ledger">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>
-              Compte Stripe connecté (<code className="font-mono">{params.stripe_connected}</code>
-              ). Vos factures ouvertes récentes ont été synchronisées.
+              Compte Stripe connecté (
+              <code className="font-mono">{params.stripe_connected.slice(0, 60)}</code>).
+              Vos factures ouvertes récentes ont été synchronisées.
             </span>
           </div>
         ) : null}
@@ -195,7 +173,7 @@ export default async function DashboardPage({
             </Link>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                {org ? org.name : "Tableau de bord ROI"}
+                {org ? org.name : "Espace Client"}
               </h1>
               <span
                 className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium ${
@@ -206,52 +184,37 @@ export default async function DashboardPage({
               >
                 {connectedStripeAccountId
                   ? `Stripe connecté (${connectedStripeAccountId})`
-                  : isLiveTenant
-                    ? "Stripe non connecté"
-                    : "Mode démonstration"}
+                  : "Stripe non connecté"}
               </span>
             </div>
             <p className="mt-1 text-sm text-ink-muted">
-              {user ? `Connecté en tant que ${user.email}` : "Données simulées de démonstration"}
+              Connecté en tant que {user.email}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {user ? (
-              <a
-                href="/api/stripe/connect"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
-              >
-                <Link2 className="h-4 w-4" />
-                <span>
-                  {connectedStripeAccountId ? "Reconnecter Stripe" : "Connecter Stripe OAuth"}
-                </span>
-              </a>
-            ) : (
-              <Link
-                href="/#beta"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
-              >
-                <Link2 className="h-4 w-4" />
-                <span>Demander un accès bêta Stripe</span>
-              </Link>
-            )}
+            <a
+              href="/api/stripe/connect"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobalt-hover"
+            >
+              <Link2 className="h-4 w-4" />
+              <span>
+                {connectedStripeAccountId ? "Reconnecter Stripe" : "Connecter Stripe OAuth"}
+              </span>
+            </a>
 
-            {user ? (
-              <form action="/auth/signout" method="post">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm font-medium text-ink-muted hover:text-ink"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span>Déconnexion</span>
-                </button>
-              </form>
-            ) : null}
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm font-medium text-ink-muted hover:text-ink"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Déconnexion</span>
+              </button>
+            </form>
           </div>
         </div>
 
-        {/* 4 KPI financiers clés */}
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-line bg-surface p-5">
             <p className="text-xs font-medium text-ink-muted">Récupéré ce mois-ci</p>
@@ -292,7 +255,7 @@ export default async function DashboardPage({
           </div>
         </div>
 
-        {isLiveTenant && cases.length === 0 ? (
+        {cases.length === 0 ? (
           <section className="mt-8 rounded-xl border border-line bg-surface p-8 text-center">
             <h2 className="text-base font-semibold text-ink">
               {connectedStripeAccountId
@@ -302,7 +265,7 @@ export default async function DashboardPage({
             <p className="mx-auto mt-2 max-w-lg text-sm text-ink-muted">
               {connectedStripeAccountId
                 ? "Dès qu'un prélèvement Stripe échoue, PayRescue classe automatiquement le motif de refus et déclenche la séquence de relance."
-                : "Cliquez sur « Connecter Stripe OAuth » en haut à droite. En mode test Stripe, vous pouvez déclencher un paiement refusé pour voir la relance en direct."}
+                : "Cliquez sur « Connecter Stripe OAuth » en haut à droite pour lier votre compte."}
             </p>
           </section>
         ) : (
