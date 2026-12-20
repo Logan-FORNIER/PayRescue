@@ -6,6 +6,7 @@ export interface Money {
 }
 
 export interface RoiEstimate {
+  readonly currency: CurrencyCode;
   readonly mrrCents: number;
   readonly estimatedMonthlyFailedCents: number;
   readonly estimatedMonthlyRecoveredCents: number;
@@ -69,9 +70,12 @@ export function formatMoney(
  * - Average involuntary failed payment rate: 4% of MRR (400 bps)
  * - Conservative smart dunning recovery rate: 55% of failed payments (5500 bps)
  */
-export function calculateRoiEstimate(mrrEuros: number): RoiEstimate {
-  const clampedEuros = Math.max(1000, Math.min(500_000, Math.round(mrrEuros)));
-  const mrrCents = clampedEuros * 100;
+export function calculateRoiEstimate(
+  mrrMajor: number,
+  currency: CurrencyCode = "EUR"
+): RoiEstimate {
+  const clampedMajor = Math.max(1000, Math.min(500_000, Math.round(mrrMajor)));
+  const mrrCents = clampedMajor * 100;
 
   // 4% failed payment rate (400 / 10_000)
   const estimatedMonthlyFailedCents = Math.round((mrrCents * 400) / 10_000);
@@ -83,10 +87,10 @@ export function calculateRoiEstimate(mrrEuros: number): RoiEstimate {
   let recommendedPlanName: "Starter" | "Growth" | "Scale" = "Starter";
   let recommendedPlanPriceCents = 2900;
 
-  if (clampedEuros > 50_000) {
+  if (clampedMajor > 50_000) {
     recommendedPlanName = "Scale";
     recommendedPlanPriceCents = 11900;
-  } else if (clampedEuros > 10_000) {
+  } else if (clampedMajor > 10_000) {
     recommendedPlanName = "Growth";
     recommendedPlanPriceCents = 5900;
   }
@@ -99,6 +103,7 @@ export function calculateRoiEstimate(mrrEuros: number): RoiEstimate {
       : 0;
 
   return {
+    currency,
     mrrCents,
     estimatedMonthlyFailedCents,
     estimatedMonthlyRecoveredCents,
