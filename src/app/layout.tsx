@@ -21,13 +21,32 @@ export const metadata: Metadata = {
     "Récupérez automatiquement 40 % à 70 % de vos paiements Stripe échoués grâce aux relances segmentées par motif de refus et à la mise à jour de carte en 1 clic. Prix fixe, 0 % de commission.",
 };
 
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var saved = localStorage.getItem('payrescue-theme');
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${plusJakarta.variable} ${ibmPlexMono.variable}`}>
+    <html
+      lang="fr"
+      suppressHydrationWarning
+      className={`${plusJakarta.variable} ${ibmPlexMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-canvas text-ink antialiased">
         {children}
       </body>

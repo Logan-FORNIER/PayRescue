@@ -5,6 +5,7 @@ export interface DunningEmailInput {
   readonly to: string;
   readonly customerName: string | null;
   readonly orgName: string;
+  readonly brandColor?: string;
   readonly amountDueCents: number;
   readonly currency: CurrencyCode;
   readonly category: DeclineCategory;
@@ -94,6 +95,10 @@ export function renderDunningEmail(input: DunningEmailInput): RenderedEmail {
   const safeBodyLine = escapeHtml(bodyLine);
   const safeCtaLabel = escapeHtml(ctaLabel);
   const safeUrl = escapeHtml(input.cardUpdateUrl);
+  const buttonColor =
+    input.brandColor && /^#[0-9A-Fa-f]{6}$/.test(input.brandColor)
+      ? input.brandColor
+      : "#1d4ed8";
 
   const text = `${greeting}\n\n${bodyLine}\n\n${ctaLabel}: ${input.cardUpdateUrl}\n\n— ${input.orgName}`;
   const html = `
@@ -101,7 +106,7 @@ export function renderDunningEmail(input: DunningEmailInput): RenderedEmail {
       <p>${safeGreeting}</p>
       <p>${safeBodyLine}</p>
       <p style="margin: 24px 0;">
-        <a href="${safeUrl}" style="display: inline-block; background: #1d4ed8; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-weight: 600;">
+        <a href="${safeUrl}" style="display: inline-block; background: ${buttonColor}; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-weight: 600;">
           ${safeCtaLabel}
         </a>
       </p>

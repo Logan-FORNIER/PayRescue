@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createStripeClient } from "@/lib/stripe-client";
 import { verifyCardUpdateToken } from "@/lib/card-token";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,18 @@ const CardUpdateSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit({
+    key: `card-update:${getClientIp(request)}`,
+    limit: 15,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Trop de requêtes. Patientez quelques instants." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();

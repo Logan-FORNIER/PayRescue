@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const WaitlistSchema = z.object({
   email: z.string().trim().email("Veuillez entrer une adresse email professionnelle valide."),
@@ -9,6 +10,18 @@ const WaitlistSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit({
+    key: `waitlist:${getClientIp(request)}`,
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();

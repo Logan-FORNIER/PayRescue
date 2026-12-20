@@ -7,6 +7,20 @@ import { isAllowedVipWebhookUrl } from "@/lib/alerts";
 
 const UpdateOrgSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit contenir au moins 2 caractères.").max(80),
+  brandColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Couleur hexadécimale invalide (ex: #1D4ED8).")
+    .optional(),
+  logoUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (val) => val === "" || val.startsWith("https://"),
+      "L'URL du logo doit commencer par https://"
+    )
+    .optional(),
   vipThresholdEuros: z.number().int().min(0).max(100_000),
   vipWebhookUrl: z
     .string()
@@ -60,6 +74,8 @@ export async function PATCH(request: Request) {
     .from("organizations")
     .update({
       name: parsed.data.name,
+      brand_color: parsed.data.brandColor ?? org.brand_color,
+      logo_url: parsed.data.logoUrl !== undefined ? parsed.data.logoUrl || null : org.logo_url,
       vip_threshold_cents: parsed.data.vipThresholdEuros * 100,
       vip_webhook_url: parsed.data.vipWebhookUrl || null,
     })

@@ -43,6 +43,11 @@ export const config = {
     "/signup",
     "/api/stripe/connect",
     "/api/stripe/callback",
+    "/api/stripe/disconnect",
     "/api/organization",
+    "/api/cases/:path*",
+    "/api/test/:path*",
+    "/api/billing/:path*",
+    "/api/account/:path*",
   ],
 };

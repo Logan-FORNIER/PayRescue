@@ -1,17 +1,53 @@
 @import "tailwindcss";
 
+:root {
+  --pr-canvas: #f8fafc;
+  --pr-surface: #ffffff;
+  --pr-ink: #0f172a;
+  --pr-ink-muted: #475569;
+  --pr-line: #e2e8f0;
+  --pr-cobalt: #1d4ed8;
+  --pr-cobalt-hover: #1e40af;
+  --pr-emerald: #047857;
+  --pr-emerald-soft: #ecfdf5;
+  --pr-amber: #b45309;
+  --pr-amber-soft: #fffbeb;
+  --pr-rose: #be123c;
+  --pr-rose-soft: #fff1f2;
+  color-scheme: light;
+}
+
+html.dark {
+  --pr-canvas: #0b1120;
+  --pr-surface: #111827;
+  --pr-ink: #f1f5f9;
+  --pr-ink-muted: #94a3b8;
+  --pr-line: #1e293b;
+  --pr-cobalt: #3b82f6;
+  --pr-cobalt-hover: #2563eb;
+  --pr-emerald: #34d399;
+  --pr-emerald-soft: rgba(6, 78, 59, 0.35);
+  --pr-amber: #fbbf24;
+  --pr-amber-soft: rgba(120, 53, 15, 0.35);
+  --pr-rose: #fb7185;
+  --pr-rose-soft: rgba(136, 19, 55, 0.35);
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
-  --color-line: #e2e8f0;
-  --color-cobalt: #1d4ed8;
-  --color-cobalt-hover: #1e40af;
-  --color-emerald-ledger: #047857;
-  --color-emerald-soft: #ecfdf5;
-  --color-amber-alert: #b45309;
-  --color-rose-alert: #be123c;
+  --color-canvas: var(--pr-canvas);
+  --color-surface: var(--pr-surface);
+  --color-ink: var(--pr-ink);
+  --color-ink-muted: var(--pr-ink-muted);
+  --color-line: var(--pr-line);
+  --color-cobalt: var(--pr-cobalt);
+  --color-cobalt-hover: var(--pr-cobalt-hover);
+  --color-emerald-ledger: var(--pr-emerald);
+  --color-emerald-soft: var(--pr-emerald-soft);
+  --color-amber-alert: var(--pr-amber);
+  --color-amber-soft: var(--pr-amber-soft);
+  --color-rose-alert: var(--pr-rose);
+  --color-rose-soft: var(--pr-rose-soft);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
@@ -22,7 +58,8 @@ html {
 }
 
 body {
-  background-color: var(--color-canvas);
-  color: var(--color-ink);
+  background-color: var(--pr-canvas);
+  color: var(--pr-ink);
   font-family: var(--font-sans);
+  transition: background-color 150ms ease, color 150ms ease;
 }

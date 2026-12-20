@@ -41,6 +41,8 @@ export default async function UpdateCardPage({
   }
 
   let orgName = "Atelier Lumière SAS";
+  let brandColor = "#1D4ED8";
+  let logoUrl: string | null = null;
   let invoiceId = verified?.stripeInvoiceId ?? "in_1Qx92KLm8a201";
   let amountFormatted = formatMoney(14900, "EUR");
   let declineCode = "expired_card";
@@ -58,7 +60,7 @@ export default async function UpdateCardPage({
           .maybeSingle(),
         admin
           .from("organizations")
-          .select("name")
+          .select("name, brand_color, logo_url")
           .eq("id", verified.orgId)
           .maybeSingle(),
         admin
@@ -69,6 +71,8 @@ export default async function UpdateCardPage({
       ]);
 
       if (orgRes.data?.name) orgName = String(orgRes.data.name);
+      if (orgRes.data?.brand_color) brandColor = String(orgRes.data.brand_color);
+      if (orgRes.data?.logo_url) logoUrl = String(orgRes.data.logo_url);
       if (connRes.data?.stripe_account_id) {
         stripeAccountId = String(connRes.data.stripe_account_id);
       }
@@ -88,9 +92,21 @@ export default async function UpdateCardPage({
       <div className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-xs sm:p-8">
         <div className="flex items-center justify-between border-b border-line pb-5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cobalt text-white">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt={orgName}
+                className="h-8 w-8 rounded-lg border border-line object-cover"
+              />
+            ) : (
+              <span
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-white"
+                style={{ backgroundColor: brandColor }}
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+            )}
             <div>
               <p className="text-sm font-semibold text-ink">{orgName}</p>
               <p className="text-xs text-ink-muted">Mise à jour de paiement sécurisée</p>

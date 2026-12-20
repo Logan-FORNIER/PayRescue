@@ -5,11 +5,17 @@ export interface OrganizationRecord {
   readonly owner_user_id: string;
   readonly name: string;
   readonly brand_color: string;
+  readonly logo_url: string | null;
   readonly plan_tier: "trial" | "starter" | "growth" | "scale";
+  readonly billing_stripe_customer_id: string | null;
+  readonly billing_subscription_status: string;
   readonly vip_threshold_cents: number;
   readonly vip_webhook_url: string | null;
   readonly default_currency: string;
 }
+
+const ORG_COLUMNS =
+  "id, owner_user_id, name, brand_color, logo_url, plan_tier, billing_stripe_customer_id, billing_subscription_status, vip_threshold_cents, vip_webhook_url, default_currency";
 
 export async function getOrCreateUserOrganization(params: {
   userId: string;
@@ -20,9 +26,7 @@ export async function getOrCreateUserOrganization(params: {
 
   const { data: existing } = await supabase
     .from("organizations")
-    .select(
-      "id, owner_user_id, name, brand_color, plan_tier, vip_threshold_cents, vip_webhook_url, default_currency"
-    )
+    .select(ORG_COLUMNS)
     .eq("owner_user_id", params.userId)
     .order("created_at", { ascending: true })
     .limit(1)
@@ -44,9 +48,7 @@ export async function getOrCreateUserOrganization(params: {
       vip_threshold_cents: 10000,
       default_currency: "EUR",
     })
-    .select(
-      "id, owner_user_id, name, brand_color, plan_tier, vip_threshold_cents, vip_webhook_url, default_currency"
-    )
+    .select(ORG_COLUMNS)
     .single();
 
   if (error || !created) {

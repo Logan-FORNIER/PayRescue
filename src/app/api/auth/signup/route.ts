@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient, getRuntimeVar } from "@/lib/supabase/admin";
 import { timingSafeStringEqual } from "@/lib/card-token";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const SignupSchema = z.object({
   email: z.string().trim().email("Adresse email invalide."),
@@ -13,6 +14,18 @@ const SignupSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit({
+    key: `signup:${getClientIp(request)}`,
+    limit: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Trop de tentatives d'inscription. Réessayez plus tard." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();

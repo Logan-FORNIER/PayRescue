@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Link2, LogOut, CheckCircle2, AlertTriangle } from "lucide-react";
+import {
+  ArrowLeft,
+  Link2,
+  LogOut,
+  CheckCircle2,
+  AlertTriangle,
+  Unlink,
+  CreditCard,
+} from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { RecoveryDashboardClient } from "@/components/RecoveryDashboardClient";
 import { OrgSettingsPanel } from "@/components/OrgSettingsPanel";
@@ -37,7 +45,12 @@ interface DbRecoveryRow {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stripe_connected?: string; stripe_error?: string }>;
+  searchParams: Promise<{
+    stripe_connected?: string;
+    stripe_error?: string;
+    stripe_disconnected?: string;
+    billing_success?: string;
+  }>;
 }) {
   const authSupabase = await createServerSupabase();
   const userRes = authSupabase ? await authSupabase.auth.getUser() : null;
@@ -152,8 +165,21 @@ export default async function DashboardPage({
           </div>
         ) : null}
 
+        {params.billing_success ? (
+          <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-emerald-ledger/30 bg-emerald-soft px-4 py-3 text-sm text-emerald-ledger">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>Abonnement PayRescue activé avec succès. Merci !</span>
+          </div>
+        ) : null}
+
+        {params.stripe_disconnected ? (
+          <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-muted">
+            <span>Compte Stripe déconnecté et jeton OAuth révoqué.</span>
+          </div>
+        ) : null}
+
         {params.stripe_error ? (
-          <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-rose-alert/30 bg-rose-50 px-4 py-3 text-sm text-rose-alert">
+          <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-rose-alert/30 bg-rose-soft px-4 py-3 text-sm text-rose-alert">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               Connexion Stripe interrompue :{" "}
@@ -202,6 +228,18 @@ export default async function DashboardPage({
                 {connectedStripeAccountId ? "Reconnecter Stripe" : "Connecter Stripe OAuth"}
               </span>
             </a>
+
+            {connectedStripeAccountId ? (
+              <form action="/api/stripe/disconnect" method="post">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm font-medium text-rose-alert transition-colors hover:border-rose-alert/40"
+                >
+                  <Unlink className="h-4 w-4" />
+                  <span>Déconnecter</span>
+                </button>
+              </form>
+            ) : null}
 
             <form action="/auth/signout" method="post">
               <button
@@ -269,15 +307,71 @@ export default async function DashboardPage({
             </p>
           </section>
         ) : (
-          <RecoveryDashboardClient cases={cases} />
+          <RecoveryDashboardClient cases={cases} isInteractive />
         )}
 
         {org ? (
-          <OrgSettingsPanel
-            initialName={org.name}
-            initialVipThresholdEuros={Math.round(org.vip_threshold_cents / 100)}
-            initialVipWebhookUrl={org.vip_webhook_url ?? ""}
-          />
+          <>
+            <OrgSettingsPanel
+              orgId={org.id}
+              initialName={org.name}
+              initialBrandColor={org.brand_color}
+              initialLogoUrl={org.logo_url ?? ""}
+              initialVipThresholdEuros={Math.round(org.vip_threshold_cents / 100)}
+              initialVipWebhookUrl={org.vip_webhook_url ?? ""}
+            />
+
+            <section className="mt-8 rounded-xl border border-line bg-surface p-5 sm:p-6">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-cobalt" />
+                    <h2 className="text-base font-semibold text-ink">
+                      Abonnement PayRescue ({org.plan_tier.toUpperCase()})
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Prix fixe transparent, 0 % de commission sur vos revenus récupérés.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {org.billing_stripe_customer_id ? (
+                    <form action="/api/billing/portal" method="post">
+                      <button
+                        type="submit"
+                        className="rounded-lg border border-line bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-ink/30"
+                      >
+                        Gérer ma facturation
+                      </button>
+                    </form>
+                  ) : null}
+
+                  {(
+                    [
+                      { id: "starter", label: "Starter 29 €/mois" },
+                      { id: "growth", label: "Growth 59 €/mois" },
+                      { id: "scale", label: "Scale 119 €/mois" },
+                    ] as const
+                  ).map((plan) => (
+                    <form key={plan.id} action="/api/billing/checkout" method="post">
+                      <input type="hidden" name="plan" value={plan.id} />
+                      <button
+                        type="submit"
+                        className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                          plan.id === "growth"
+                            ? "bg-cobalt text-white hover:bg-cobalt-hover"
+                            : "border border-line bg-canvas text-ink hover:border-cobalt"
+                        }`}
+                      >
+                        {plan.label}
+                      </button>
+                    </form>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </>
         ) : null}
       </main>
     </div>

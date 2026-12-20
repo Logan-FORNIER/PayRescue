@@ -15,6 +15,7 @@ import {
 import { encryptSecret, decryptSecret } from "../crypto-secrets";
 import { renderDunningEmail } from "../mailer";
 import { isAllowedVipWebhookUrl } from "../alerts";
+import { checkRateLimit } from "../rate-limit";
 
 describe("money utilities (integer minor units)", () => {
   it("sums amounts of identical currency accurately", () => {
@@ -193,5 +194,20 @@ describe("security controls (OAuth state, SSRF allowlist, timing-safe eq)", () =
     expect(timingSafeStringEqual("Bearer abc123", "Bearer abc123")).toBe(true);
     expect(timingSafeStringEqual("Bearer abc123", "Bearer abc124")).toBe(false);
     expect(timingSafeStringEqual("short", "much-longer")).toBe(false);
+  });
+
+  it("enforces fixed-window rate limits accurately", () => {
+    const t0 = 1_700_000_000_000;
+    const key = "test:ip-1";
+    expect(checkRateLimit({ key, limit: 2, windowMs: 60_000, nowMs: t0 }).allowed).toBe(true);
+    expect(checkRateLimit({ key, limit: 2, windowMs: 60_000, nowMs: t0 + 100 }).allowed).toBe(
+      true
+    );
+    expect(checkRateLimit({ key, limit: 2, windowMs: 60_000, nowMs: t0 + 200 }).allowed).toBe(
+      false
+    );
+    expect(
+      checkRateLimit({ key, limit: 2, windowMs: 60_000, nowMs: t0 + 61_000 }).allowed
+    ).toBe(true);
   });
 });

@@ -30,6 +30,7 @@ interface DueActionRow {
   } | null;
   organizations: {
     name: string;
+    brand_color?: string;
     vip_webhook_url: string | null;
   } | null;
 }
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
         decline_code, decline_category, status
       ),
       organizations (
-        name, vip_webhook_url
+        name, brand_color, vip_webhook_url
       )
     `
     )
@@ -131,6 +132,7 @@ export async function POST(request: Request) {
           to: kase.customer_email,
           customerName: kase.customer_name,
           orgName: org?.name ?? "Votre fournisseur",
+          brandColor: org?.brand_color,
           amountDueCents: Number(kase.amount_due_cents),
           currency,
           category: kase.decline_category,

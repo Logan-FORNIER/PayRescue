@@ -151,7 +151,7 @@ export function AuthForm({
       {state.status === "error" ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-rose-alert/30 bg-rose-50 p-3 text-xs text-rose-alert"
+          className="flex items-start gap-2 rounded-lg border border-rose-alert/30 bg-rose-soft p-3 text-xs text-rose-alert"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{state.message}</span>
