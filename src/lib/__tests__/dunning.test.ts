@@ -43,15 +43,19 @@ describe("money utilities (integer minor units)", () => {
     ).toThrow(/Currency mismatch/);
   });
 
-  it("calculates ROI conservatively in integer cents", () => {
-    const roi = calculateRoiEstimate(20_000);
-    // 4% of 20,000€ = 800€ (80000 cents)
-    expect(roi.estimatedMonthlyFailedCents).toBe(80_000);
-    // 55% of 800€ = 440€ (44000 cents)
-    expect(roi.estimatedMonthlyRecoveredCents).toBe(44_000);
-    expect(roi.recommendedPlanName).toBe("Growth");
-    expect(roi.recommendedPlanPriceCents).toBe(5900);
-    expect(roi.netMonthlyGainCents).toBe(38_100);
+  it("calculates ROI conservatively in integer cents with live FX conversion", () => {
+    const roiEur = calculateRoiEstimate(20_000, "EUR", 1);
+    expect(roiEur.estimatedMonthlyFailedCents).toBe(80_000);
+    expect(roiEur.estimatedMonthlyRecoveredCents).toBe(44_000);
+    expect(roiEur.recommendedPlanName).toBe("Growth");
+    expect(roiEur.recommendedPlanPriceCents).toBe(5900);
+    expect(roiEur.netMonthlyGainCents).toBe(38_100);
+
+    // USD conversion at 1 EUR = 1.10 USD -> Growth plan 59 EUR = 64.90 USD (6490 cents)
+    const roiUsd = calculateRoiEstimate(20_000, "USD", 1.1);
+    expect(roiUsd.currency).toBe("USD");
+    expect(roiUsd.recommendedPlanPriceCents).toBe(6490);
+    expect(roiUsd.netMonthlyGainCents).toBe(44_000 - 6490);
   });
 
   it("formats cents cleanly", () => {

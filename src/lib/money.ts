@@ -7,6 +7,7 @@ export interface Money {
 
 export interface RoiEstimate {
   readonly currency: CurrencyCode;
+  readonly fxRateFromEur: number;
   readonly mrrCents: number;
   readonly estimatedMonthlyFailedCents: number;
   readonly estimatedMonthlyRecoveredCents: number;
@@ -72,8 +73,11 @@ export function formatMoney(
  */
 export function calculateRoiEstimate(
   mrrMajor: number,
-  currency: CurrencyCode = "EUR"
+  currency: CurrencyCode = "EUR",
+  fxRateFromEur = 1
 ): RoiEstimate {
+  const safeRate =
+    Number.isFinite(fxRateFromEur) && fxRateFromEur > 0 ? fxRateFromEur : 1;
   const clampedMajor = Math.max(1000, Math.min(500_000, Math.round(mrrMajor)));
   const mrrCents = clampedMajor * 100;
 
@@ -84,16 +88,21 @@ export function calculateRoiEstimate(
     (estimatedMonthlyFailedCents * 5500) / 10_000
   );
 
-  let recommendedPlanName: "Starter" | "Growth" | "Scale" = "Starter";
-  let recommendedPlanPriceCents = 2900;
+  // Convert MRR back to EUR equivalent to pick the accurate tier threshold
+  const mrrEurEquivalent = clampedMajor / safeRate;
 
-  if (clampedMajor > 50_000) {
+  let recommendedPlanName: "Starter" | "Growth" | "Scale" = "Starter";
+  let baseEurPlanPriceCents = 2900;
+
+  if (mrrEurEquivalent > 50_000) {
     recommendedPlanName = "Scale";
-    recommendedPlanPriceCents = 11900;
-  } else if (clampedMajor > 10_000) {
+    baseEurPlanPriceCents = 11900;
+  } else if (mrrEurEquivalent > 10_000) {
     recommendedPlanName = "Growth";
-    recommendedPlanPriceCents = 5900;
+    baseEurPlanPriceCents = 5900;
   }
+
+  const recommendedPlanPriceCents = Math.round(baseEurPlanPriceCents * safeRate);
 
   const netMonthlyGainCents =
     estimatedMonthlyRecoveredCents - recommendedPlanPriceCents;
@@ -104,6 +113,7 @@ export function calculateRoiEstimate(
 
   return {
     currency,
+    fxRateFromEur: safeRate,
     mrrCents,
     estimatedMonthlyFailedCents,
     estimatedMonthlyRecoveredCents,
